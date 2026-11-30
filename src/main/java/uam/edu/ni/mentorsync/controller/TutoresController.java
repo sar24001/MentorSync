@@ -1,6 +1,10 @@
 package uam.edu.ni.mentorsync.controller;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -8,6 +12,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -29,6 +34,8 @@ import uam.edu.ni.mentorsync.util.SesionActual;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
@@ -36,6 +43,9 @@ import java.util.stream.Collectors;
 
 public class TutoresController {
     private static final System.Logger LOGGER = System.getLogger(TutoresController.class.getName());
+    private static final String TODOS_CAMPOS = "Todos los campos";
+    private static final String TODAS_CARRERAS = "Todas las carreras";
+    private static final String SIN_CARRERA = "Sin carrera";
 
     @FXML private TextField txtCarnetBusqueda;
     @FXML private TextField txtNombre;
@@ -60,6 +70,10 @@ public class TutoresController {
     @FXML private CheckBox chkMostrarInactivos;
     @FXML private Button btnEstadoTutor;
     @FXML private Button btnMateriasTutor;
+    @FXML private TextField txtBuscarTutores;
+    @FXML private ComboBox<String> cmbCampoBusqueda;
+    @FXML private ComboBox<String> cmbFiltroCarrera;
+    @FXML private CheckBox chkCaseSensitive;
 
     private final UsuarioService usuarioService = new UsuarioService();
     private final EstudianteService estudianteService = new EstudianteService();
@@ -67,6 +81,10 @@ public class TutoresController {
     private EstudianteApiDTO candidato;
     private long versionCargaTutores;
     private boolean ocupado;
+    private boolean cargandoTutores;
+    private String errorCargaTutores;
+    private final ObservableList<TutorResumen> tutores = FXCollections.observableArrayList();
+    private final FilteredList<TutorResumen> tutoresFiltrados = new FilteredList<>(tutores);
 
     @FXML
     private void initialize() {
@@ -122,6 +140,17 @@ public class TutoresController {
         });
         txtCarnetBusqueda.textProperty().addListener((observable, anterior, nuevo) -> limpiarCandidato());
         tblTutores.getSelectionModel().selectedItemProperty().addListener((o, anterior, actual) -> actualizarBotones(ocupado));
+        SortedList<TutorResumen> ordenados = new SortedList<>(tutoresFiltrados);
+        ordenados.comparatorProperty().bind(tblTutores.comparatorProperty());
+        tblTutores.setItems(ordenados);
+        cmbCampoBusqueda.getItems().setAll(TODOS_CAMPOS, "Carnet", "Nombre", "Carrera");
+        cmbCampoBusqueda.getSelectionModel().selectFirst();
+        cmbFiltroCarrera.getItems().setAll(TODAS_CARRERAS);
+        cmbFiltroCarrera.getSelectionModel().selectFirst();
+        txtBuscarTutores.textProperty().addListener((o, anterior, actual) -> aplicarFiltros());
+        cmbCampoBusqueda.valueProperty().addListener((o, anterior, actual) -> aplicarFiltros());
+        cmbFiltroCarrera.valueProperty().addListener((o, anterior, actual) -> aplicarFiltros());
+        chkCaseSensitive.selectedProperty().addListener((o, anterior, actual) -> aplicarFiltros());
         chkMostrarInactivos.selectedProperty().addListener((o, anterior, actual) -> cargarTutores());
         actualizarBotones(false);
         cargarTutores();
@@ -293,6 +322,8 @@ public class TutoresController {
     private void cargarTutores() {
         long version = ++versionCargaTutores;
         boolean incluirInactivos = chkMostrarInactivos.isSelected();
+        cargandoTutores = true;
+        errorCargaTutores = null;
         lblEstadoTutores.setText("Cargando tutores...");
         tblTutores.setPlaceholder(new Label("Cargando tutores..."));
         Task<List<TutorResumen>> tarea = tarea(() -> usuarioService.listarTutores(incluirInactivos));
@@ -300,20 +331,94 @@ public class TutoresController {
             if (version != versionCargaTutores) {
                 return;
             }
-            tblTutores.getItems().setAll(tarea.getValue());
-            tblTutores.setPlaceholder(new Label("No hay tutores activos."));
-            lblEstadoTutores.setText("Tutores mostrados: " + tarea.getValue().size());
+            TutorResumen seleccionado = tblTutores.getSelectionModel().getSelectedItem();
+            actualizarCarreras(tarea.getValue());
+            tutores.setAll(tarea.getValue());
+            cargandoTutores = false;
+            aplicarFiltros();
+            if (seleccionado != null) {
+                tblTutores.getItems().stream().filter(t -> t.cif().equals(seleccionado.cif())).findFirst()
+                        .ifPresent(t -> tblTutores.getSelectionModel().select(t));
+            }
         });
         tarea.setOnFailed(event -> {
             if (version != versionCargaTutores) {
                 return;
             }
             String mensaje = "No se pudo cargar el listado de tutores.";
-            lblEstadoTutores.setText(mensaje + " Puedes reintentar con Actualizar.");
+            cargandoTutores = false;
+            errorCargaTutores = mensaje + " Puedes reintentar con Actualizar.";
+            lblEstadoTutores.setText(errorCargaTutores);
             tblTutores.setPlaceholder(new Label(mensaje));
             mostrarAlertaError(mensaje, tarea.getException());
         });
         iniciar(tarea);
+    }
+
+    private void actualizarCarreras(List<TutorResumen> datos) {
+        String seleccionada = cmbFiltroCarrera.getValue();
+        List<String> carreras = new ArrayList<>(datos.stream().map(this::carreraParaFiltro).distinct().toList());
+        if (seleccionada != null && !TODAS_CARRERAS.equals(seleccionada) && !carreras.contains(seleccionada)) {
+            carreras.add(seleccionada);
+        }
+        carreras.sort(String.CASE_INSENSITIVE_ORDER.thenComparing(Comparator.naturalOrder()));
+        cmbFiltroCarrera.getItems().setAll(TODAS_CARRERAS);
+        cmbFiltroCarrera.getItems().addAll(carreras);
+        cmbFiltroCarrera.getSelectionModel().select(seleccionada == null ? TODAS_CARRERAS : seleccionada);
+    }
+
+    private void aplicarFiltros() {
+        String texto = txtBuscarTutores.getText().trim();
+        String campo = cmbCampoBusqueda.getValue();
+        String carrera = cmbFiltroCarrera.getValue();
+        boolean caseSensitive = chkCaseSensitive.isSelected();
+        TutorResumen seleccionado = tblTutores.getSelectionModel().getSelectedItem();
+        tutoresFiltrados.setPredicate(tutor -> {
+            if (carrera != null && !TODAS_CARRERAS.equals(carrera)) {
+                String carreraTutor = carreraParaFiltro(tutor);
+                boolean coincideCarrera = caseSensitive ? carreraTutor.equals(carrera) : carreraTutor.equalsIgnoreCase(carrera);
+                if (!coincideCarrera) return false;
+            }
+            if (texto.isEmpty()) return true;
+            return switch (campo == null ? TODOS_CAMPOS : campo) {
+                case "Carnet" -> contiene(tutor.cif(), texto, caseSensitive);
+                case "Nombre" -> contiene(tutor.nombre(), texto, caseSensitive);
+                case "Carrera" -> contiene(tutor.carrera(), texto, caseSensitive);
+                default -> contiene(tutor.cif(), texto, caseSensitive) || contiene(tutor.nombre(), texto, caseSensitive)
+                        || contiene(tutor.carrera(), texto, caseSensitive);
+            };
+        });
+        if (seleccionado != null && !tutoresFiltrados.contains(seleccionado)) {
+            tblTutores.getSelectionModel().clearSelection();
+        }
+        if (cargandoTutores) return;
+        if (errorCargaTutores != null) {
+            lblEstadoTutores.setText(errorCargaTutores);
+            return;
+        }
+        lblEstadoTutores.setText("Tutores mostrados: " + tutoresFiltrados.size() + " de " + tutores.size());
+        tblTutores.setPlaceholder(new Label(tutores.isEmpty()
+                ? (chkMostrarInactivos.isSelected() ? "No hay tutores registrados." : "No hay tutores activos.")
+                : "No hay tutores que coincidan con los filtros."));
+    }
+
+    private boolean contiene(String valor, String texto, boolean caseSensitive) {
+        if (valor == null) return false;
+        return caseSensitive ? valor.contains(texto) : valor.toLowerCase(Locale.ROOT).contains(texto.toLowerCase(Locale.ROOT));
+    }
+
+    private String carreraParaFiltro(TutorResumen tutor) {
+        return tutor.carrera() == null || tutor.carrera().isBlank() ? SIN_CARRERA : tutor.carrera().trim();
+    }
+
+    @FXML
+    private void handleLimpiarFiltros() {
+        txtBuscarTutores.clear();
+        cmbCampoBusqueda.getSelectionModel().selectFirst();
+        cmbFiltroCarrera.getSelectionModel().selectFirst();
+        chkCaseSensitive.setSelected(true);
+        chkMostrarInactivos.setSelected(false);
+        aplicarFiltros();
     }
 
     private <T> void ejecutar(Callable<T> operacion, Consumer<T> exito, Consumer<Throwable> fallo) {

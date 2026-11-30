@@ -71,7 +71,25 @@
             <Region HBox.hgrow="ALWAYS" />
             <Button onAction="#cargarTutores" text="Actualizar" />
         </HBox>
-        <CheckBox fx:id="chkMostrarInactivos" text="Mostrar inactivos"/>
+        <FlowPane hgap="10.0" vgap="8.0">
+            <VBox spacing="4.0">
+                <Label text="Buscar tutores"/>
+                <TextField fx:id="txtBuscarTutores" prefWidth="235.0" promptText="Escribe carnet, nombre o carrera"/>
+            </VBox>
+            <VBox spacing="4.0">
+                <Label text="Buscar en"/>
+                <ComboBox fx:id="cmbCampoBusqueda" prefWidth="155.0"/>
+            </VBox>
+            <VBox spacing="4.0">
+                <Label text="Carrera"/>
+                <ComboBox fx:id="cmbFiltroCarrera" prefWidth="195.0"/>
+            </VBox>
+        </FlowPane>
+        <FlowPane hgap="12.0" vgap="8.0">
+            <CheckBox fx:id="chkCaseSensitive" text="Distinguir mayúsculas y minúsculas (CaseSensitive)" selected="true"/>
+            <CheckBox fx:id="chkMostrarInactivos" text="Mostrar inactivos"/>
+            <Button fx:id="btnLimpiarFiltros" text="Limpiar filtros" onAction="#handleLimpiarFiltros"/>
+        </FlowPane>
         <Label fx:id="lblEstadoTutores" text="Cargando tutores..." textFill="#64748b" wrapText="true" />
 
         <TableView fx:id="tblTutores" minWidth="0.0" minHeight="200.0" VBox.vgrow="ALWAYS">
