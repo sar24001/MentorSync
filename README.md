@@ -18,13 +18,11 @@ Aplicación de escritorio para gestionar tutorías académicas entre pares. Proy
 
 ## Ejecutar en Windows
 
-1. Cloná el repositorio y cambiá a la rama `lenin`.
 1. Cloná el repositorio y abrí la carpeta del proyecto.
 
    ```powershell
    git clone https://github.com/sar24001/MentorSync.git
    cd MentorSync
-   git switch lenin
    ```
 
 2. Para una instalación nueva, ejecutá primero `CREATE DATABASE mentorsync_db;` conectado a la base `postgres`. Después abrí una conexión a `mentorsync_db` y ejecutá el resto del [script inicial](src/main/java/uam/edu/ni/mentorsync/bd/mentorsync_script.sql) para crear los esquemas, las tablas y los datos de prueba. Si ya tenés una instalación, revisá el [script de actualizaciones](src/main/resources/db/mentorsync-actualizaciones.sql).
