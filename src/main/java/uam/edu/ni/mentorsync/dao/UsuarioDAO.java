@@ -8,20 +8,20 @@ import uam.edu.ni.mentorsync.model.ResenaTutor;
 import uam.edu.ni.mentorsync.model.TutorResumen;
 import uam.edu.ni.mentorsync.model.Usuario;
 import uam.edu.ni.mentorsync.util.HibernateUtil;
+import uam.edu.ni.mentorsync.util.TextoAcademico;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 public class UsuarioDAO {
 
     public Optional<Usuario> buscarPorCif(String cif) {
-        try (EntityManager em = HibernateUtil.getEntityManager()) {
-            return Optional.ofNullable(em.createQuery(
+        return consultar(gestor -> Optional.ofNullable(gestor.createQuery(
                             "select u from Usuario u where u.cif = :cif", Usuario.class)
                     .setParameter("cif", cif)
-                    .getSingleResultOrNull());
-        }
+                    .getSingleResultOrNull()));
     }
 
     public enum RegistroTutor { HABILITADO, CREADO, DUPLICADO, REQUIERE_CLAVE }
@@ -82,9 +82,13 @@ public class UsuarioDAO {
         return listarTutores(false);
     }
 
+    public List<String> listarCarnetsTutoresActivos() {
+        return consultar(gestor -> gestor.createQuery("select u.cif from Usuario u where u.rol = 'TUTOR' and u.activo = true order by u.cif", String.class)
+                .getResultList());
+    }
+
     public List<TutorResumen> listarTutores(boolean incluirInactivos) {
-        try (EntityManager em = HibernateUtil.getEntityManager()) {
-            return em.unwrap(Session.class).createNativeQuery("""
+        return consultar(gestor -> gestor.unwrap(Session.class).createNativeQuery("""
                     select u.carnet, u.nombre, u.carrera, u.promedio, u.horas_acumuladas,
                            avg(t.calificacion_tutor), count(t.id), u.activo
                     from mentorsync_seguridad.usuarios u
@@ -98,13 +102,11 @@ public class UsuarioDAO {
                     .map(fila -> new TutorResumen((String) fila[0], (String) fila[1], (String) fila[2],
                             numeroDecimal(fila[3]), numeroDecimal(fila[4]), numeroDecimal(fila[5]),
                             ((Number) fila[6]).longValue(), (Boolean) fila[7]))
-                    .toList();
-        }
+                    .toList());
     }
 
     public List<ResenaTutor> listarResenasTutor(String cif) {
-        try (EntityManager em = HibernateUtil.getEntityManager()) {
-            return em.unwrap(Session.class).createNativeQuery("""
+        return consultar(gestor -> gestor.unwrap(Session.class).createNativeQuery("""
                     select estudiante.nombre, cast(t.fecha as text),
                            t.calificacion_tutor, t.comentario_estudiante
                     from mentorsync_academico.tutorias t
@@ -119,8 +121,7 @@ public class UsuarioDAO {
                     .getResultList().stream()
                     .map(fila -> new ResenaTutor((String) fila[0], LocalDate.parse((String) fila[1]),
                             fila[2] == null ? null : ((Number) fila[2]).intValue(), (String) fila[3]))
-                    .toList();
-        }
+                    .toList());
     }
 
     private void habilitarMateriasAprobadas(EntityManager em, long tutor, EstudianteApiDTO estudiante) {
@@ -131,9 +132,14 @@ public class UsuarioDAO {
             em.createNativeQuery("""
                     insert into mentorsync_academico.tutor_asignaturas(tutor_id, asignatura_id, nota_aprobacion)
                     select :tutor, id, :nota from mentorsync_academico.asignaturas
-                    where upper(codigo) = :codigo and activo = true
+                    where activa = true and id = coalesce(
+                        (select id from mentorsync_academico.asignaturas where upper(btrim(codigo)) = :codigo),
+                        (select id from mentorsync_academico.asignaturas
+                         where lower(regexp_replace(btrim(nombre), '[[:space:]]+', ' ', 'g')) = :nombre)
+                    )
                     on conflict (tutor_id, asignatura_id) do update set nota_aprobacion = excluded.nota_aprobacion
-                    """).setParameter("tutor", tutor).setParameter("codigo", clase.codigo().trim().toUpperCase(java.util.Locale.ROOT))
+                    """).setParameter("tutor", tutor).setParameter("codigo", TextoAcademico.limpiarCodigo(clase.codigo()))
+                    .setParameter("nombre", TextoAcademico.claveNombre(clase.nombre()))
                     .setParameter("nota", clase.nota()).executeUpdate();
         }
     }
@@ -190,8 +196,7 @@ public class UsuarioDAO {
     }
 
     public List<Usuario> buscarTutoresActivosPorNombre(String criterio) {
-        try (EntityManager em = HibernateUtil.getEntityManager()) {
-            return em.createQuery("""
+        return consultar(gestor -> gestor.createQuery("""
                     select u from Usuario u
                     where u.rol = 'TUTOR'
                       and u.activo = true
@@ -200,13 +205,11 @@ public class UsuarioDAO {
                     """, Usuario.class)
                     .setParameter("patron", "%" + criterio.trim() + "%")
                     .setMaxResults(15)
-                    .getResultList();
-        }
+                    .getResultList());
     }
 
     public List<Usuario> buscarEstudiantesActivosPorNombre(String criterio) {
-        try (EntityManager em = HibernateUtil.getEntityManager()) {
-            return em.createQuery("""
+        return consultar(gestor -> gestor.createQuery("""
                     select u from Usuario u
                     where u.rol = 'ESTUDIANTE'
                       and u.activo = true
@@ -215,7 +218,21 @@ public class UsuarioDAO {
                     """, Usuario.class)
                     .setParameter("patron", "%" + criterio.trim() + "%")
                     .setMaxResults(15)
-                    .getResultList();
+                    .getResultList());
+    }
+
+    private <T> T consultar(Function<EntityManager, T> operacion) {
+        try (var gestor = HibernateUtil.getEntityManager()) {
+            var transaccion = gestor.getTransaction();
+            transaccion.begin();
+            try {
+                T resultado = operacion.apply(gestor);
+                transaccion.commit();
+                return resultado;
+            } catch (RuntimeException error) {
+                if (transaccion.isActive()) transaccion.rollback();
+                throw error;
+            }
         }
     }
 }

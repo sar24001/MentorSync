@@ -26,14 +26,20 @@ public class MateriasTutorController {
     public void cargar(TutorResumen tutor, AsignaturaService servicio) {
         this.tutor = tutor;
         this.servicio = java.util.Objects.requireNonNull(servicio);
-        handleActualizar();
+        cargarDisponibles(false);
     }
 
     @FXML
     private void handleActualizar() {
+        cargarDisponibles(true);
+    }
+
+    private void cargarDisponibles(boolean importarFaltantes) {
         cargado = false;
         lblMensaje.setText("Consultando las materias aprobadas en la API académica...");
-        ejecutar(() -> servicio.materiasTutor(SesionActual.getUsuario(), tutor.cif()), datos -> {
+        ejecutar(() -> importarFaltantes
+                ? servicio.actualizarMateriasTutor(SesionActual.getUsuario(), tutor.cif())
+                : servicio.materiasTutor(SesionActual.getUsuario(), tutor.cif()), datos -> {
             seleccion.clear();
             listaMaterias.getChildren().clear();
             for (MateriaTutor materia : datos.materias()) {
@@ -46,7 +52,8 @@ public class MateriasTutorController {
             cargado = true;
             btnGuardar.setDisable(false);
             lblMensaje.setText(datos.materias().size() + " materias aprobadas disponibles. "
-                    + (datos.sinCatalogo() > 0 ? datos.sinCatalogo() + " materias de la API no existen o están inactivas en el catálogo. " : "")
+                    + (datos.sinCatalogo() > 0 ? datos.sinCatalogo() + " no existen en el catálogo: pulsa Actualizar desde API para importarlas. " : "")
+                    + (datos.inactivas() > 0 ? datos.inactivas() + " están inactivas: actívalas en Catálogo de Materias. " : "")
                     + "Marca las materias que este tutor puede impartir.");
         });
     }

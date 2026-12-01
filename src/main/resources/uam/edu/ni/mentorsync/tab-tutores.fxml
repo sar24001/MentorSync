@@ -109,6 +109,7 @@
         <FlowPane hgap="8.0" vgap="8.0">
             <Button fx:id="btnEstadoTutor" text="Desactivar Tutor" onAction="#handleEstadoTutor" disable="true"/>
             <Button fx:id="btnMateriasTutor" text="Gestionar materias" onAction="#handleMateriasTutor" disable="true"/>
+            <Button fx:id="btnCatalogoMaterias" text="Catálogo de Materias" onAction="#handleCatalogoMaterias"/>
         </FlowPane>
     </VBox>
 </HBox>
