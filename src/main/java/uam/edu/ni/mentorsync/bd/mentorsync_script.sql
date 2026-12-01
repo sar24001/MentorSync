@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS mentorsync_seguridad.usuarios (
                                                              carnet VARCHAR(20) NOT NULL UNIQUE,
     nombre VARCHAR(100) NOT NULL,
     correo VARCHAR(100) NOT NULL UNIQUE,
-    password VARCHAR(255) NOT NULL,
+    password VARCHAR(255) NOT NULL CONSTRAINT usuarios_password_hash
+        CHECK (password ~ '^pbkdf2:[0-9a-fA-F]{32}:[0-9a-fA-F]{64}$'),
     rol VARCHAR(20) NOT NULL, -- 'COORDINADOR', 'TUTOR', 'ESTUDIANTE'
     carrera VARCHAR(80),
     promedio DOUBLE PRECISION,
@@ -59,11 +60,11 @@ CREATE TABLE IF NOT EXISTS mentorsync_academico.tutor_asignaturas (
 
 -- Inserciones de datos en las tablas
 INSERT INTO mentorsync_seguridad.usuarios (carnet, nombre, correo, password, rol, carrera, promedio, horas_acumuladas, activo) VALUES
-                                                                                                                                   ('10000001', 'Ing. Elena Martínez', 'elena.martinez@uamv.edu.ni', '1234', 'COORDINADOR', 'Ingeniería en Sistemas', NULL, 0.0, TRUE),
-                                                                                                                                   ('20220101', 'Carlos Mendoza', 'carlos.mendoza@uamv.edu.ni', '1234', 'TUTOR', 'Ingeniería en Sistemas', 91.5, 4.0, TRUE),
-                                                                                                                                   ('20220102', 'Sofía Castellón', 'sofia.castellon@uamv.edu.ni', '1234', 'TUTOR', 'Ingeniería Industrial', 88.0, 2.0, TRUE),
-                                                                                                                                   ('20240201', 'Diego Morales', 'diego.morales@uamv.edu.ni', '1234', 'ESTUDIANTE', 'Ingeniería en Sistemas', 72.0, 0.0, TRUE),
-                                                                                                                                   ('20240202', 'Valeria Gómez', 'valeria.gomez@uamv.edu.ni', '1234', 'ESTUDIANTE', 'Ingeniería Civil', 68.5, 0.0, TRUE);
+                                                                                                                                   ('10000001', 'Ing. Elena Martínez', 'elena.martinez@uamv.edu.ni', 'pbkdf2:dbee5e2a7dfc06998a0f01ff8f53ee17:5d44b0909b6ff5e2bbf45e0e5d8a523d4a5c45aa3ab797af955a488acc3074bf', 'COORDINADOR', 'Ingeniería en Sistemas', NULL, 0.0, TRUE),
+                                                                                                                                   ('20220101', 'Carlos Mendoza', 'carlos.mendoza@uamv.edu.ni', 'pbkdf2:b1e7a8fd85f21be391671688abf75f27:faa99ad97e5a95a3f24ef5d3a68e216af40fde7462bc376e719f8234d015ef05', 'TUTOR', 'Ingeniería en Sistemas', 91.5, 4.0, TRUE),
+                                                                                                                                   ('20220102', 'Sofía Castellón', 'sofia.castellon@uamv.edu.ni', 'pbkdf2:bbf24c5c3d08133e6a9f7e238b6560aa:423e01bc63d317de2ba7d0296c26f0f33a8c849e2bb8b50f270ffb628b57e7d7', 'TUTOR', 'Ingeniería Industrial', 88.0, 2.0, TRUE),
+                                                                                                                                   ('20240201', 'Diego Morales', 'diego.morales@uamv.edu.ni', 'pbkdf2:b0137496c4c83063b7726c01293eb369:00b841b0e75aa2d1f8bc63b1f978617e025c6590313ef67ecf26329360462b35', 'ESTUDIANTE', 'Ingeniería en Sistemas', 72.0, 0.0, TRUE),
+                                                                                                                                   ('20240202', 'Valeria Gómez', 'valeria.gomez@uamv.edu.ni', 'pbkdf2:681dab57ce57f1ccc913dd2558087679:017370c80e28cfe6090feb8f469caac28ed4400041070b8a2432e28388a76974', 'ESTUDIANTE', 'Ingeniería Civil', 68.5, 0.0, TRUE);
 
 INSERT INTO mentorsync_academico.asignaturas (codigo, nombre) VALUES
                                                                   ('SIS-201', 'Programación Orientada a Objetos'),

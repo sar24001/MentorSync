@@ -1,6 +1,8 @@
 package uam.edu.ni.mentorsync.util;
 
 import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.Session;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
@@ -23,6 +25,7 @@ final class EsquemaAcademico {
             tx.begin();
             try {
                 em.createNativeQuery(sql).executeUpdate();
+                em.unwrap(Session.class).doWork(MigracionClaves::ejecutar);
                 tx.commit();
             } catch (RuntimeException error) {
                 if (tx.isActive()) {
