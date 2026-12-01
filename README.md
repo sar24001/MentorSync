@@ -12,7 +12,6 @@ Aplicación de escritorio para gestionar tutorías académicas entre pares. Proy
 
 ## Requisitos
 
-- JDK 26, según la configuración de `pom.xml` en la rama `lenin`.
 - JDK 26, según la configuración de `pom.xml`.
 - PostgreSQL y acceso a una base de desarrollo. pgAdmin es opcional.
 - IntelliJ IDEA o la terminal. El proyecto incluye Maven Wrapper.
