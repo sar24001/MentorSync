@@ -13,12 +13,14 @@ Aplicación de escritorio para gestionar tutorías académicas entre pares. Proy
 ## Requisitos
 
 - JDK 26, según la configuración de `pom.xml` en la rama `lenin`.
+- JDK 26, según la configuración de `pom.xml`.
 - PostgreSQL y acceso a una base de desarrollo. pgAdmin es opcional.
 - IntelliJ IDEA o la terminal. El proyecto incluye Maven Wrapper.
 
 ## Ejecutar en Windows
 
 1. Cloná el repositorio y cambiá a la rama `lenin`.
+1. Cloná el repositorio y abrí la carpeta del proyecto.
 
    ```powershell
    git clone https://github.com/sar24001/MentorSync.git

@@ -22,8 +22,8 @@ CREATE TABLE IF NOT EXISTS mentorsync_seguridad.usuarios (
 CREATE TABLE IF NOT EXISTS mentorsync_academico.asignaturas (
                                                                 id BIGSERIAL PRIMARY KEY,
                                                                 codigo VARCHAR(20) NOT NULL UNIQUE,
-    nombre VARCHAR(100) NOT NULL,
-    activo BOOLEAN NOT NULL DEFAULT TRUE
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    activa BOOLEAN NOT NULL DEFAULT TRUE
     );
 
 -- Tabla de tutorías

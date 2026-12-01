@@ -23,6 +23,7 @@ public class AsignaturasController {
     @FXML private Button btnEstado;
     @FXML private Button btnNueva;
     @FXML private Button btnActualizar;
+    @FXML private Button btnSincronizar;
     @FXML private Label lblMensaje;
 
     private final AsignaturaService servicio;
@@ -42,7 +43,7 @@ public class AsignaturasController {
         actor = SesionActual.getUsuario();
         colCodigo.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(f.getValue().codigo()));
         colNombre.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(f.getValue().nombre()));
-        colEstado.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(f.getValue().activo() ? "Activa" : "Inactiva"));
+        colEstado.setCellValueFactory(f -> new ReadOnlyObjectWrapper<>(f.getValue().activa() ? "Activa" : "Inactiva"));
         tblMaterias.getSelectionModel().selectedItemProperty().addListener((o, anterior, materia) -> {
             txtCodigo.setText(materia == null ? "" : materia.codigo());
             txtNombre.setText(materia == null ? "" : materia.nombre());
@@ -54,10 +55,14 @@ public class AsignaturasController {
 
     @FXML
     private void cargar() {
+        cargar(null);
+    }
+
+    private void cargar(String mensaje) {
         boolean inactivas = chkInactivas.isSelected();
         ejecutar(() -> servicio.listar(actor, inactivas), materias -> {
             tblMaterias.getItems().setAll(materias);
-            lblMensaje.setText("Materias: " + materias.size());
+            lblMensaje.setText((mensaje == null ? "" : mensaje + " ") + "Materias mostradas: " + materias.size());
         });
     }
 
@@ -79,7 +84,7 @@ public class AsignaturasController {
             lblMensaje.setText(resultado.mensaje());
             if (resultado.exito()) {
                 handleNueva();
-                cargar();
+                cargar(resultado.mensaje());
             }
         });
     }
@@ -88,9 +93,22 @@ public class AsignaturasController {
     private void handleEstado() {
         MateriaCatalogo materia = tblMaterias.getSelectionModel().getSelectedItem();
         if (materia == null || ocupado) return;
-        ejecutar(() -> servicio.cambiarEstado(actor, materia.id(), !materia.activo()), resultado -> {
+        ejecutar(() -> servicio.cambiarEstado(actor, materia.id(), !materia.activa()), resultado -> {
             lblMensaje.setText(resultado.mensaje());
-            if (resultado.exito()) cargar();
+            if (resultado.exito()) cargar(resultado.mensaje());
+        });
+    }
+
+    @FXML
+    private void handleSincronizar() {
+        if (ocupado) return;
+        lblMensaje.setText("Consultando las materias aprobadas de los tutores activos...");
+        ejecutar(() -> servicio.sincronizarMaterias(actor), resultado -> {
+            if (resultado.exito()) {
+                cargar(resultado.mensaje());
+            } else {
+                lblMensaje.setText(resultado.mensaje());
+            }
         });
     }
 
@@ -108,7 +126,9 @@ public class AsignaturasController {
         tarea.setOnFailed(event -> {
             ocupado = false;
             actualizarControles();
-            lblMensaje.setText("No se pudo completar la operación. Revisa la conexión e inténtalo nuevamente.");
+            Throwable error = tarea.getException();
+            lblMensaje.setText(error instanceof IllegalArgumentException || error instanceof IllegalStateException
+                    ? error.getMessage() : "No se pudo completar la operación. Revisa la conexión e inténtalo nuevamente.");
             System.getLogger(getClass().getName()).log(System.Logger.Level.ERROR, "Error en el catálogo.", tarea.getException());
         });
         Thread hilo = new Thread(tarea, "mentorsync-catalogo");
@@ -118,14 +138,15 @@ public class AsignaturasController {
 
     private void actualizarControles() {
         MateriaCatalogo materia = tblMaterias.getSelectionModel().getSelectedItem();
-        txtCodigo.setDisable(ocupado || materia != null);
+        txtCodigo.setDisable(ocupado);
         txtNombre.setDisable(ocupado);
         chkInactivas.setDisable(ocupado);
         btnGuardar.setDisable(ocupado);
         btnNueva.setDisable(ocupado);
         btnActualizar.setDisable(ocupado);
+        btnSincronizar.setDisable(ocupado);
         tblMaterias.setDisable(ocupado);
         btnEstado.setDisable(ocupado || materia == null);
-        btnEstado.setText(materia != null && !materia.activo() ? "Reactivar materia" : "Desactivar materia");
+        btnEstado.setText(materia != null && !materia.activa() ? "Reactivar materia" : "Desactivar materia");
     }
 }

@@ -11,7 +11,9 @@
     </ScrollPane>
     <Label fx:id="lblMensaje" wrapText="true"/>
     <HBox spacing="8">
-        <Button fx:id="btnActualizar" text="Actualizar desde API" onAction="#handleActualizar"/>
+        <Button fx:id="btnActualizar" text="Actualizar desde API" onAction="#handleActualizar">
+            <tooltip><Tooltip text="Importa las materias aprobadas que faltan en el catálogo. Conserva las materias desactivadas."/></tooltip>
+        </Button>
         <Button fx:id="btnGuardar" text="Guardar materias" onAction="#handleGuardar" disable="true"/>
     </HBox>
 </VBox>

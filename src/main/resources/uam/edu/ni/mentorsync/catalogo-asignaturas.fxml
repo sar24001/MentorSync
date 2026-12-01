@@ -26,6 +26,9 @@
         <Button fx:id="btnNueva" text="Nueva materia" onAction="#handleNueva"/>
         <Button fx:id="btnGuardar" text="Guardar" onAction="#handleGuardar"/>
         <Button fx:id="btnEstado" text="Desactivar materia" onAction="#handleEstado"/>
+        <Button fx:id="btnSincronizar" text="Sincronizar materias desde API" onAction="#handleSincronizar">
+            <tooltip><Tooltip text="Importa las materias aprobadas de todos los tutores activos y activa las existentes."/></tooltip>
+        </Button>
     </FlowPane>
     <Label fx:id="lblMensaje" wrapText="true"/>
 </VBox>
