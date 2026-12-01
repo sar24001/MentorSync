@@ -12,6 +12,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.Optional;
 
 public class EstudianteService {
@@ -39,6 +40,7 @@ public class EstudianteService {
 
         String supabase = System.getenv("MENTORSYNC_SUPABASE_URL");
         String llave = System.getenv("MENTORSYNC_SUPABASE_PUBLISHABLE_KEY");
+        if (llave != null) llave = llave.trim();
         boolean usarSupabase = supabase != null && !supabase.isBlank();
         if (usarSupabase && (llave == null || !llave.startsWith("sb_publishable_"))) {
             throw new IOException("Configura la clave publicable del catálogo de Supabase.");
@@ -49,7 +51,12 @@ public class EstudianteService {
 
         URI url = URI.create(URL_API);
         if (usarSupabase) {
-            URI proyecto = URI.create(supabase.trim());
+            URI proyecto;
+            try {
+                proyecto = URI.create(supabase.trim());
+            } catch (IllegalArgumentException error) {
+                throw new IOException("La URL del proyecto Supabase no es válida.", error);
+            }
             if (!"https".equalsIgnoreCase(proyecto.getScheme()) || proyecto.getHost() == null
                     || proyecto.getRawUserInfo() != null || proyecto.getRawQuery() != null
                     || proyecto.getRawFragment() != null || (proyecto.getPath() != null
@@ -73,16 +80,34 @@ public class EstudianteService {
         HttpResponse<byte[]> respuesta = cliente().send(solicitud.build(), HttpResponse.BodyHandlers.ofByteArray());
 
         Optional<EstudianteApiDTO> publico = switch (respuesta.statusCode()) {
-            case 200 -> Arrays.stream(json.readValue(respuesta.body(), EstudianteApiDTO[].class))
-                    .filter(estudiante -> cifBuscado.equals(estudiante.cif()))
-                    .findFirst();
+            case 200 -> {
+                EstudianteApiDTO[] estudiantes = json.readValue(respuesta.body(), EstudianteApiDTO[].class);
+                if (estudiantes == null || Arrays.stream(estudiantes).anyMatch(Objects::isNull)) {
+                    throw new IOException("La API académica devolvió una lista de estudiantes inválida.");
+                }
+                yield Arrays.stream(estudiantes).filter(estudiante -> cifBuscado.equals(estudiante.cif())).findFirst();
+            }
             case 404 -> { if (usarSupabase) throw new IOException("No se encontró el catálogo en Supabase."); yield Optional.empty(); }
-            default -> throw new IOException("Respuesta inesperada de la API académica (HTTP " + respuesta.statusCode() + ").");
+            default -> throw errorConsulta(respuesta.statusCode(), usarSupabase);
         };
         var actor = SesionActual.getUsuario();
         if (publico.isEmpty() && actor != null && "COORDINADOR".equals(actor.getRol())) {
             return new CatalogoPrivadoDAO().buscar(cifBuscado);
         }
         return publico;
+    }
+
+    private IOException errorConsulta(int estado, boolean supabase) {
+        if (supabase) {
+            String mensaje = switch (estado) {
+                case 400 -> "Supabase rechazó la consulta. Revisa las columnas de estudiantes y la relación con clases_cursadas.";
+                case 401 -> "Supabase no autorizó la consulta. Revisa la clave publicable y el acceso al proyecto.";
+                case 403 -> "Supabase denegó el acceso al catálogo. Revisa los permisos de lectura y las políticas RLS de estudiantes y clases_cursadas.";
+                case 429 -> "Supabase recibió demasiadas consultas. Espera un momento e inténtalo nuevamente.";
+                default -> "No se pudo consultar el catálogo de Supabase.";
+            };
+            return new IOException(mensaje + " (HTTP " + estado + ").");
+        }
+        return new IOException("Respuesta inesperada de la API académica (HTTP " + estado + ").");
     }
 }

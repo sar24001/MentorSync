@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS mentorsync_academico.tutor_asignaturas (
 );
 
 ALTER TABLE mentorsync_academico.tutorias
+    ADD COLUMN IF NOT EXISTS recordatorio_enviado BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN IF NOT EXISTS calificacion_tutor INTEGER,
     ADD COLUMN IF NOT EXISTS comentario_estudiante VARCHAR(255),
     ADD COLUMN IF NOT EXISTS motivo_cancelacion VARCHAR(255),

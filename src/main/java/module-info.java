@@ -11,6 +11,7 @@ module uam.edu.ni.mentorsync {
     requires com.github.librepdf.openpdf;
     requires org.dhatim.fastexcel;
     requires java.desktop;
+    requires jakarta.mail;
 
     opens uam.edu.ni.mentorsync to javafx.fxml;
     opens uam.edu.ni.mentorsync.controller to javafx.fxml;

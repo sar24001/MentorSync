@@ -50,6 +50,9 @@ public class Tutoria {
     @Column(length = 255)
     private String observaciones;
 
+    @Column(name = "recordatorio_enviado", nullable = false)
+    private boolean recordatorioEnviado;
+
     public Tutoria() {}
 
     public boolean esGrupal() {
@@ -95,6 +98,9 @@ public class Tutoria {
 
     public String getObservaciones() { return observaciones; }
     public void setObservaciones(String observaciones) { this.observaciones = observaciones; }
+
+    public boolean isRecordatorioEnviado() { return recordatorioEnviado; }
+    public void setRecordatorioEnviado(boolean recordatorioEnviado) { this.recordatorioEnviado = recordatorioEnviado; }
 
     @Override
     public String toString() {

@@ -114,6 +114,7 @@
             <Button text="Limpiar filtros" onAction="#handleLimpiarFiltros"/>
         </FlowPane>
         <Label fx:id="lblFiltros" text="Cargando sesiones..." wrapText="true" textFill="#64748b"/>
+        <Label fx:id="lblEstado" wrapText="true" textFill="#64748b"/>
 
         <TableView fx:id="tblTutorias" minWidth="0.0" minHeight="150.0" VBox.vgrow="ALWAYS">
             <columns>
@@ -132,6 +133,7 @@
         <FlowPane alignment="CENTER_RIGHT" hgap="8.0" vgap="8.0">
             <Button fx:id="btnVerDetalle" onAction="#handleVerDetalle" text="Ver Detalle"/>
             <Button fx:id="btnReprogramar" onAction="#handleReprogramar" text="Reprogramar"/>
+            <Button fx:id="btnEnviarRecordatorio" onAction="#handleEnviarRecordatorio" text="Enviar Recordatorio" disable="true"/>
             <Button fx:id="btnEliminar" onAction="#handleEliminar" text="Eliminar"
                     style="-fx-background-color: #991b1b; -fx-text-fill: white;"/>
             <Button fx:id="btnSolicitarCancelacion" onAction="#handleSolicitarCancelacion"

@@ -48,6 +48,7 @@ import uam.edu.ni.mentorsync.model.Usuario;
 import uam.edu.ni.mentorsync.service.TutoriaService;
 import uam.edu.ni.mentorsync.service.UsuarioService;
 import uam.edu.ni.mentorsync.service.AsignaturaService;
+import uam.edu.ni.mentorsync.service.NotificacionService;
 import uam.edu.ni.mentorsync.util.SesionActual;
 
 import java.time.LocalDate;
@@ -100,6 +101,8 @@ public class TutoriasController {
     @FXML private Button btnVerDetalle;
     @FXML private Button btnReprogramar;
     @FXML private Button btnEliminar;
+    @FXML private Button btnEnviarRecordatorio;
+    @FXML private Label lblEstado;
     @FXML private Button btnActualizar;
     @FXML private ComboBox<String> cmbFiltroEstado;
     @FXML private ComboBox<Opcion> cmbFiltroAsignatura;
@@ -114,6 +117,7 @@ public class TutoriasController {
     private final UsuarioDAO usuarioDAO = new UsuarioDAO();
     private final UsuarioService servicioUsuarios = new UsuarioService();
     private final AsignaturaService servicioAsignaturas = new AsignaturaService();
+    private final NotificacionService servicioNotificaciones = new NotificacionService();
 
     private final Button btnConfirmarAsistencia = new Button("Confirmar asistencia");
     private Usuario actor;
@@ -142,6 +146,7 @@ public class TutoriasController {
         mostrarControl(btnValidarHoras, coordinador);
         mostrarControl(btnReprogramar, coordinador);
         mostrarControl(btnEliminar, coordinador);
+        mostrarControl(btnEnviarRecordatorio, coordinador);
         mostrarControl(btnCatalogo, coordinador);
         mostrarControl(btnMarcarRealizada, tutor);
         mostrarControl(btnSolicitarCancelacion, estudiante);
@@ -190,6 +195,45 @@ public class TutoriasController {
         dpHasta.valueProperty().addListener((o, anterior, nuevo) -> filtrar());
 
         cargar();
+        procesarRecordatorios();
+    }
+
+    private void procesarRecordatorios() {
+        Task<NotificacionService.Resultado> tarea = new Task<>() {
+            @Override
+            protected NotificacionService.Resultado call() {
+                return servicioNotificaciones.procesarRecordatoriosProximos();
+            }
+        };
+        tarea.setOnSucceeded(event -> {
+            NotificacionService.Resultado resultado = tarea.getValue();
+            if (resultado.enviadas() > 0 || resultado.fallidas() > 0) lblEstado.setText(resultado.mensaje());
+        });
+        tarea.setOnFailed(event -> {
+            lblEstado.setText("No se pudieron procesar los recordatorios. Se intentará nuevamente al abrir esta vista.");
+            LOGGER.log(System.Logger.Level.WARNING, "No se pudieron procesar los recordatorios automáticos.");
+        });
+        Thread hilo = new Thread(tarea, "mentorsync-recordatorios");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    @FXML
+    private void handleEnviarRecordatorio() {
+        Fila seleccionada = tblTutorias.getSelectionModel().getSelectedItem();
+        if (ocupado || seleccionada == null || !"COORDINADOR".equals(actor.getRol())
+                || !"PROGRAMADA".equals(seleccionada.estado())) return;
+        lblEstado.setText("Enviando recordatorio al tutor y al estudiante...");
+        ejecutar(() -> servicioNotificaciones.enviarRecordatorioPorId(seleccionada.id()), resultado -> {
+            lblEstado.setText(resultado.mensaje());
+            mostrar(resultado.mensaje());
+        }, error -> {
+            String mensaje = error instanceof IllegalStateException ? error.getMessage()
+                    : "No se pudo enviar el recordatorio. Revisa la conexión e inténtalo nuevamente.";
+            lblEstado.setText(mensaje);
+            mostrar(mensaje);
+            LOGGER.log(System.Logger.Level.WARNING, "No se pudo enviar el recordatorio manual.");
+        });
     }
 
     @FXML
@@ -797,6 +841,7 @@ public class TutoriasController {
         btnSolicitarCancelacion.setDisable(ocupado || !estudiante || !programada);
         btnCalificarTutor.setDisable(ocupado || !estudiante || !completada);
         btnReprogramar.setDisable(ocupado || !coordinador || !programada);
+        btnEnviarRecordatorio.setDisable(ocupado || !coordinador || !programada);
         btnEliminar.setDisable(ocupado || !coordinador || seleccionada == null
                 || !(programada || "CANCELADA".equals(seleccionada.estado())));
         btnVerDetalle.setDisable(ocupado || seleccionada == null);

@@ -8,11 +8,74 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class TutoriaDAO {
     private static final String USUARIOS = "mentorsync_seguridad.usuarios";
     private static final String TUTORIAS = "mentorsync_academico.tutorias";
+    private static final String DATOS_NOTIFICACION = """
+            select t.id, a.nombre, cast(t.fecha as text), cast(t.hora_inicio as text), cast(t.hora_fin as text),
+                   tutor.nombre, tutor.correo, estudiante.nombre, estudiante.correo
+            from mentorsync_academico.tutorias t
+            join mentorsync_academico.asignaturas a on a.id = t.asignatura_id
+            join mentorsync_seguridad.usuarios tutor on tutor.id = t.tutor_id
+            join mentorsync_seguridad.usuarios estudiante on estudiante.id = t.estudiante_id
+            """;
+    private static final String PROXIMA = """
+            t.recordatorio_enviado = false and t.fecha between current_date and current_date + 2
+            and t.fecha + t.hora_inicio > localtimestamp
+            """;
+
+    public record DatosNotificacion(long id, String asignatura, LocalDate fecha, LocalTime horaInicio,
+                                    LocalTime horaFin, String nombreTutor, String correoTutor,
+                                    String nombreEstudiante, String correoEstudiante) {
+    }
+
+    public List<DatosNotificacion> listarTutoriasProximas() {
+        return transaccion(sesion -> sesion.createNativeQuery(DATOS_NOTIFICACION
+                        + " where t.estado = 'PROGRAMADA' and " + PROXIMA + " order by t.fecha, t.hora_inicio, t.id", Object[].class)
+                .getResultList().stream().map(this::datosNotificacion).toList());
+    }
+
+    public Optional<DatosNotificacion> buscarDatosNotificacion(long tutoriaId) {
+        return transaccion(sesion -> sesion.createNativeQuery(DATOS_NOTIFICACION
+                        + " where t.id = :id and t.estado = 'PROGRAMADA'", Object[].class)
+                .setParameter("id", tutoriaId).getResultList().stream().findFirst().map(this::datosNotificacion));
+    }
+
+    public boolean marcarRecordatorioEnviado(long tutoriaId) {
+        return transaccion(sesion -> marcarRecordatorioEnviado(sesion, tutoriaId));
+    }
+
+    private boolean marcarRecordatorioEnviado(Session sesion, long tutoriaId) {
+        return sesion.createNativeMutationQuery("""
+                update mentorsync_academico.tutorias set recordatorio_enviado = true
+                where id = :id and estado = 'PROGRAMADA'
+                """).setParameter("id", tutoriaId).executeUpdate() == 1;
+    }
+
+    public boolean procesarRecordatorio(long tutoriaId, boolean reenviar, Consumer<DatosNotificacion> envio) {
+        return transaccion(sesion -> {
+            sesion.createNativeMutationQuery("lock table " + TUTORIAS + " in row exclusive mode").executeUpdate();
+            List<Object[]> filas = sesion.createNativeQuery(DATOS_NOTIFICACION
+                            + " where t.id = :id and t.estado = 'PROGRAMADA' and (:reenviar = true or ("
+                            + PROXIMA + ")) for update of t skip locked", Object[].class)
+                    .setParameter("id", tutoriaId).setParameter("reenviar", reenviar).getResultList();
+            if (filas.isEmpty()) return false;
+            envio.accept(datosNotificacion(filas.getFirst()));
+            if (!marcarRecordatorioEnviado(sesion, tutoriaId)) {
+                throw new IllegalStateException("No se pudo registrar el envío del recordatorio.");
+            }
+            return true;
+        });
+    }
+
+    private DatosNotificacion datosNotificacion(Object[] fila) {
+        return new DatosNotificacion(((Number) fila[0]).longValue(), (String) fila[1], LocalDate.parse((String) fila[2]),
+                LocalTime.parse((String) fila[3]), LocalTime.parse((String) fila[4]), (String) fila[5], (String) fila[6],
+                (String) fila[7], (String) fila[8]);
+    }
 
     public record Opcion(long id, String nombre) {
         @Override
@@ -102,7 +165,10 @@ public class TutoriaDAO {
                     .executeUpdate();
             return sesion.createNativeMutationQuery("""
                     update mentorsync_academico.tutorias objetivo
-                    set fecha = :fecha, hora_inicio = :inicio, hora_fin = :fin
+                    set recordatorio_enviado = case
+                            when objetivo.fecha is distinct from :fecha or objetivo.hora_inicio is distinct from :inicio
+                                or objetivo.hora_fin is distinct from :fin then false else objetivo.recordatorio_enviado end,
+                        fecha = :fecha, hora_inicio = :inicio, hora_fin = :fin
                     where (objetivo.id = :id or objetivo.grupo_id = (select grupo_id from mentorsync_academico.tutorias where id = :id))
                       and objetivo.estado = 'PROGRAMADA'
                       and not exists (
@@ -153,10 +219,8 @@ public class TutoriaDAO {
                     from mentorsync_seguridad.usuarios tu, mentorsync_seguridad.usuarios es,
                          mentorsync_academico.asignaturas a
                     where tu.id = :tutor and tu.activo and tu.rol = 'TUTOR'
-                      and es.id = :estudiante and es.activo and es.rol in ('ESTUDIANTE', 'TUTOR')
-                      and tu.id <> es.id and a.id = :materia and a.activa = true
                       and es.id in (:estudiantes) and es.activo and es.rol in ('ESTUDIANTE', 'TUTOR')
-                      and tu.id <> es.id and a.id = :materia and a.activo = true
+                      and tu.id <> es.id and a.id = :materia and a.activa = true
                       and exists (
                           select 1 from mentorsync_academico.tutor_asignaturas ta
                           where ta.tutor_id = tu.id and ta.asignatura_id = a.id

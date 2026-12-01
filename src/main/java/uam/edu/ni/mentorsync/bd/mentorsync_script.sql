@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS mentorsync_academico.tutorias (
     nota_inicial DOUBLE PRECISION,
     nota_final DOUBLE PRECISION,
     observaciones VARCHAR(255),
+    recordatorio_enviado BOOLEAN NOT NULL DEFAULT FALSE,
 
     -- Llaves foráneas cruzadas entre schemas
     CONSTRAINT fk_tutoria_tutor

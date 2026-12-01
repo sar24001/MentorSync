@@ -40,9 +40,13 @@ Aplicación de escritorio para gestionar tutorías académicas entre pares. Proy
 | `MENTORSYNC_DB_USER` | Usuario de PostgreSQL. Por defecto usa `postgres`. |
 | `MENTORSYNC_DB_PASSWORD` | Contraseña de PostgreSQL. Si falta, la aplicación la solicita al arrancar. |
 | `MENTORSYNC_SUPABASE_URL` y `MENTORSYNC_SUPABASE_PUBLISHABLE_KEY` | Configuran la consulta REST del catálogo académico de prueba. |
+| `SMTP_HOST` y `SMTP_PORT` | Servidor de recordatorios. Por defecto usa `smtp.gmail.com` y `587` con STARTTLS. El puerto `465` utiliza TLS directo. |
+| `SMTP_USER` y `SMTP_PASS` | Correo remitente y credencial SMTP. Para Gmail, usá una contraseña de aplicación. Si faltan, se omite el envío automático. |
 | `MENTORSYNC_CATALOGO_PRIVADO_JDBC`, `MENTORSYNC_CATALOGO_PRIVADO_USUARIO` y `MENTORSYNC_CATALOGO_PRIVADO_PASSWORD` | Configuran la consulta JDBC del catálogo privado con un usuario lector autorizado. |
 
 Guardá las contraseñas en la configuración local de ejecución. El catálogo académico que consulta **Registro de Tutor** y la base de cuentas que usa el inicio de sesión se configuran por separado.
+
+Al abrir Sesiones y Horas se procesan las tutorías programadas que todavía no comenzaron, desde hoy hasta los próximos dos días. Coordinación puede enviar o reenviar un recordatorio con **Enviar Recordatorio**. Cada envío incluye un correo para el tutor y otro para el estudiante; la sesión se marca como notificada cuando ambos son aceptados por SMTP. Al cambiar su fecha u horario, queda pendiente un nuevo recordatorio. El procesamiento automático requiere que la aplicación esté abierta y se cargue la vista de sesiones.
 
 ## Estructura del proyecto
 
