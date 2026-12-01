@@ -86,7 +86,6 @@
             </VBox>
         </FlowPane>
         <FlowPane hgap="12.0" vgap="8.0">
-            <CheckBox fx:id="chkCaseSensitive" text="Distinguir mayúsculas y minúsculas (CaseSensitive)" selected="true"/>
             <CheckBox fx:id="chkMostrarInactivos" text="Mostrar inactivos"/>
             <Button fx:id="btnLimpiarFiltros" text="Limpiar filtros" onAction="#handleLimpiarFiltros"/>
         </FlowPane>

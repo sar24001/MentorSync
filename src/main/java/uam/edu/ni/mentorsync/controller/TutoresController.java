@@ -73,7 +73,6 @@ public class TutoresController {
     @FXML private TextField txtBuscarTutores;
     @FXML private ComboBox<String> cmbCampoBusqueda;
     @FXML private ComboBox<String> cmbFiltroCarrera;
-    @FXML private CheckBox chkCaseSensitive;
 
     private final UsuarioService usuarioService = new UsuarioService();
     private final EstudianteService estudianteService = new EstudianteService();
@@ -150,7 +149,6 @@ public class TutoresController {
         txtBuscarTutores.textProperty().addListener((o, anterior, actual) -> aplicarFiltros());
         cmbCampoBusqueda.valueProperty().addListener((o, anterior, actual) -> aplicarFiltros());
         cmbFiltroCarrera.valueProperty().addListener((o, anterior, actual) -> aplicarFiltros());
-        chkCaseSensitive.selectedProperty().addListener((o, anterior, actual) -> aplicarFiltros());
         chkMostrarInactivos.selectedProperty().addListener((o, anterior, actual) -> cargarTutores());
         actualizarBotones(false);
         cargarTutores();
@@ -371,21 +369,19 @@ public class TutoresController {
         String texto = txtBuscarTutores.getText().trim();
         String campo = cmbCampoBusqueda.getValue();
         String carrera = cmbFiltroCarrera.getValue();
-        boolean caseSensitive = chkCaseSensitive.isSelected();
         TutorResumen seleccionado = tblTutores.getSelectionModel().getSelectedItem();
         tutoresFiltrados.setPredicate(tutor -> {
             if (carrera != null && !TODAS_CARRERAS.equals(carrera)) {
                 String carreraTutor = carreraParaFiltro(tutor);
-                boolean coincideCarrera = caseSensitive ? carreraTutor.equals(carrera) : carreraTutor.equalsIgnoreCase(carrera);
-                if (!coincideCarrera) return false;
+                if (!carreraTutor.equalsIgnoreCase(carrera)) return false;
             }
             if (texto.isEmpty()) return true;
             return switch (campo == null ? TODOS_CAMPOS : campo) {
-                case "Carnet" -> contiene(tutor.cif(), texto, caseSensitive);
-                case "Nombre" -> contiene(tutor.nombre(), texto, caseSensitive);
-                case "Carrera" -> contiene(tutor.carrera(), texto, caseSensitive);
-                default -> contiene(tutor.cif(), texto, caseSensitive) || contiene(tutor.nombre(), texto, caseSensitive)
-                        || contiene(tutor.carrera(), texto, caseSensitive);
+                case "Carnet" -> contiene(tutor.cif(), texto);
+                case "Nombre" -> contiene(tutor.nombre(), texto);
+                case "Carrera" -> contiene(tutor.carrera(), texto);
+                default -> contiene(tutor.cif(), texto) || contiene(tutor.nombre(), texto)
+                        || contiene(tutor.carrera(), texto);
             };
         });
         if (seleccionado != null && !tutoresFiltrados.contains(seleccionado)) {
@@ -402,9 +398,9 @@ public class TutoresController {
                 : "No hay tutores que coincidan con los filtros."));
     }
 
-    private boolean contiene(String valor, String texto, boolean caseSensitive) {
+    private boolean contiene(String valor, String texto) {
         if (valor == null) return false;
-        return caseSensitive ? valor.contains(texto) : valor.toLowerCase(Locale.ROOT).contains(texto.toLowerCase(Locale.ROOT));
+        return valor.toLowerCase(Locale.ROOT).contains(texto.toLowerCase(Locale.ROOT));
     }
 
     private String carreraParaFiltro(TutorResumen tutor) {
@@ -416,7 +412,6 @@ public class TutoresController {
         txtBuscarTutores.clear();
         cmbCampoBusqueda.getSelectionModel().selectFirst();
         cmbFiltroCarrera.getSelectionModel().selectFirst();
-        chkCaseSensitive.setSelected(true);
         chkMostrarInactivos.setSelected(false);
         aplicarFiltros();
     }
