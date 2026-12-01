@@ -34,8 +34,7 @@ public class TutoriaDAO {
     }
 
     public Datos cargar(long usuario, String rol) {
-        try (var em = HibernateUtil.getEntityManager()) {
-            Session sesion = em.unwrap(Session.class);
+        return transaccion(sesion -> {
             boolean coordinador = "COORDINADOR".equals(rol);
             List<Fila> sesiones = sesion.createNativeQuery("""
                     select t.id, cast(t.fecha as text),
@@ -63,27 +62,24 @@ public class TutoriaDAO {
             return new Datos(
                     opciones(sesion, "select id, nombre from " + USUARIOS + " where activo and rol = 'TUTOR' order by nombre, id"),
                     opciones(sesion, "select id, nombre from " + USUARIOS + " where activo and rol in ('ESTUDIANTE', 'TUTOR') order by nombre, id"),
-                    opciones(sesion, "select id, nombre from mentorsync_academico.asignaturas where activo = true order by nombre, id"),
+                    opciones(sesion, "select id, nombre from mentorsync_academico.asignaturas where activa = true order by nombre, id"),
                     sesiones);
-        }
+        });
     }
 
     public List<Opcion> materiasTutor(long tutor) {
-        try (var em = HibernateUtil.getEntityManager()) {
-            return em.unwrap(Session.class).createNativeQuery("""
+        return transaccion(sesion -> sesion.createNativeQuery("""
                     select a.id, a.nombre from mentorsync_academico.asignaturas a
                     join mentorsync_academico.tutor_asignaturas ta on ta.asignatura_id = a.id
                     join mentorsync_seguridad.usuarios u on u.id = ta.tutor_id
-                    where ta.tutor_id = :tutor and a.activo = true and u.activo = true and u.rol = 'TUTOR'
+                    where ta.tutor_id = :tutor and a.activa = true and u.activo = true and u.rol = 'TUTOR'
                     order by a.nombre, a.id
                     """, Object[].class).setParameter("tutor", tutor).getResultList().stream()
-                    .map(f -> new Opcion(((Number) f[0]).longValue(), (String) f[1])).toList();
-        }
+                    .map(f -> new Opcion(((Number) f[0]).longValue(), (String) f[1])).toList());
     }
 
     public Optional<Detalle> buscarDetalle(long id, long usuario, String rol) {
-        try (var em = HibernateUtil.getEntityManager()) {
-            return em.unwrap(Session.class).createNativeQuery("""
+        return transaccion(sesion -> sesion.createNativeQuery("""
                     select t.observaciones, t.calificacion_tutor,
                            t.comentario_estudiante, t.motivo_cancelacion
                     from mentorsync_academico.tutorias t
@@ -96,8 +92,7 @@ public class TutoriaDAO {
                     .setParameter("id", id).setParameter("usuario", usuario).setParameter("rol", rol)
                     .getResultList().stream().findFirst()
                     .map(f -> new Detalle((String) f[0], f[1] == null ? null : ((Number) f[1]).intValue(),
-                            (String) f[2], (String) f[3]));
-        }
+                            (String) f[2], (String) f[3])));
     }
 
     public boolean reprogramar(long id, LocalDate fecha, LocalTime inicio, LocalTime fin) {
@@ -147,7 +142,7 @@ public class TutoriaDAO {
                          mentorsync_academico.asignaturas a
                     where tu.id = :tutor and tu.activo and tu.rol = 'TUTOR'
                       and es.id = :estudiante and es.activo and es.rol in ('ESTUDIANTE', 'TUTOR')
-                      and tu.id <> es.id and a.id = :materia and a.activo = true
+                      and tu.id <> es.id and a.id = :materia and a.activa = true
                       and exists (
                           select 1 from mentorsync_academico.tutor_asignaturas ta
                           where ta.tutor_id = tu.id and ta.asignatura_id = a.id
@@ -220,12 +215,12 @@ public class TutoriaDAO {
                         """).setParameter("id", id).executeUpdate() == 1);
     }
 
-    private boolean transaccion(Function<Session, Boolean> operacion) {
+    private <T> T transaccion(Function<Session, T> operacion) {
         try (var em = HibernateUtil.getEntityManager()) {
             var tx = em.getTransaction();
             tx.begin();
             try {
-                boolean actualizado = operacion.apply(em.unwrap(Session.class));
+                T actualizado = operacion.apply(em.unwrap(Session.class));
                 tx.commit();
                 return actualizado;
             } catch (RuntimeException e) {

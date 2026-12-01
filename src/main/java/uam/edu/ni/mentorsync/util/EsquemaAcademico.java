@@ -22,11 +22,7 @@ final class EsquemaAcademico {
             var tx = em.getTransaction();
             tx.begin();
             try {
-                for (String sentencia : sql.split(";")) {
-                    if (!sentencia.isBlank()) {
-                        em.createNativeQuery(sentencia).executeUpdate();
-                    }
-                }
+                em.createNativeQuery(sql).executeUpdate();
                 tx.commit();
             } catch (RuntimeException error) {
                 if (tx.isActive()) {

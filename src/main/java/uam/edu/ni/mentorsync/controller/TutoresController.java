@@ -70,6 +70,7 @@ public class TutoresController {
     @FXML private CheckBox chkMostrarInactivos;
     @FXML private Button btnEstadoTutor;
     @FXML private Button btnMateriasTutor;
+    @FXML private Button btnCatalogoMaterias;
     @FXML private TextField txtBuscarTutores;
     @FXML private ComboBox<String> cmbCampoBusqueda;
     @FXML private ComboBox<String> cmbFiltroCarrera;
@@ -171,6 +172,27 @@ public class TutoresController {
                     lblEstadoTutores.setText(exito ? "Estado del tutor actualizado." : "El tutor ya no está disponible.");
                     if (exito) cargarTutores();
                 }, error -> mostrarAlertaError("No se pudo actualizar el estado del tutor.", error)));
+    }
+
+    @FXML
+    private void handleCatalogoMaterias() {
+        Usuario usuario = SesionActual.getUsuario();
+        if (ocupado || usuario == null || !"COORDINADOR".equals(usuario.getRol())) return;
+        try {
+            FXMLLoader cargador = new FXMLLoader(getClass().getResource("/uam/edu/ni/mentorsync/catalogo-asignaturas.fxml"));
+            cargador.setControllerFactory(tipo -> new AsignaturasController(asignaturaService));
+            Parent contenido = cargador.load();
+            Dialog<Void> dialogo = new Dialog<>();
+            dialogo.initOwner(tblTutores.getScene().getWindow());
+            dialogo.setTitle("Catálogo de Materias");
+            dialogo.setHeaderText("Administración de asignaturas");
+            dialogo.getDialogPane().setContent(contenido);
+            dialogo.getDialogPane().getButtonTypes().add(new ButtonType("Cerrar", ButtonBar.ButtonData.CANCEL_CLOSE));
+            dialogo.setResizable(true);
+            dialogo.show();
+        } catch (IOException error) {
+            mostrarAlertaError("No se pudo abrir el catálogo de materias.", error);
+        }
     }
 
     @FXML
@@ -313,6 +335,7 @@ public class TutoresController {
         TutorResumen tutor = tblTutores.getSelectionModel().getSelectedItem();
         btnEstadoTutor.setDisable(ocupado || tutor == null);
         btnMateriasTutor.setDisable(ocupado || tutor == null);
+        btnCatalogoMaterias.setDisable(ocupado);
         btnEstadoTutor.setText(tutor != null && !tutor.activo() ? "Reactivar Tutor" : "Desactivar Tutor");
     }
 
