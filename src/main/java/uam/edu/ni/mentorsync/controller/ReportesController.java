@@ -10,6 +10,9 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import uam.edu.ni.mentorsync.model.Tutoria;
@@ -17,7 +20,17 @@ import uam.edu.ni.mentorsync.model.Usuario;
 import uam.edu.ni.mentorsync.service.ReporteService;
 import uam.edu.ni.mentorsync.util.SesionActual;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.rendering.PDFRenderer;
+
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -280,26 +293,16 @@ public class ReportesController {
         String nombreBase = "Constancia_Horas_" + tutor.getCif();
 
         Window owner = ((Node) event.getSource()).getScene().getWindow();
-        List<Tutoria> sesiones = List.of();
         if (esPdf) {
-            try {
-                sesiones = reporteService.obtenerSesionesConstancia(tutor);
-            } catch (RuntimeException error) {
-                mostrarAlerta(Alert.AlertType.ERROR, "Error al cargar la vista previa", error.getMessage());
-                return;
-            }
-            if (!confirmarVistaPreviaPdf(owner, "Constancia de horas", tutor.getNombre(), sesiones)) return;
+            previsualizarYGuardarPdf(owner, nombreBase, archivo -> reporteService.exportarConstanciaHorasPDF(tutor, archivo));
+            return;
         }
 
-        File destino = mostrarSaveDialog(owner, nombreBase, esPdf);
+        File destino = mostrarSaveDialog(owner, nombreBase, false);
         if (destino == null) return;
 
         try {
-            if (esPdf) {
-                reporteService.exportarConstanciaHorasPDF(tutor, sesiones, destino);
-            } else {
-                reporteService.exportarConstanciaHorasExcel(tutor, destino);
-            }
+            reporteService.exportarConstanciaHorasExcel(tutor, destino);
             mostrarAlerta(Alert.AlertType.INFORMATION, "Reporte Generado",
                     "Archivo guardado exitosamente en:\n" + destino.getAbsolutePath());
         } catch (Exception e) {
@@ -325,17 +328,17 @@ public class ReportesController {
         String resumenFiltros = construirResumenFiltros();
 
         Window owner = ((Node) event.getSource()).getScene().getWindow();
-        if (esPdf && !confirmarVistaPreviaPdf(owner, "Reporte de rendimiento", resumenFiltros, visibles)) return;
+        if (esPdf) {
+            previsualizarYGuardarPdf(owner, "Reporte_Rendimiento_MentorSync",
+                    archivo -> reporteService.exportarRendimientoPDF(visibles, archivo, resumenFiltros));
+            return;
+        }
 
-        File destino = mostrarSaveDialog(owner, "Reporte_Rendimiento_MentorSync", esPdf);
+        File destino = mostrarSaveDialog(owner, "Reporte_Rendimiento_MentorSync", false);
         if (destino == null) return;
 
         try {
-            if (esPdf) {
-                reporteService.exportarRendimientoPDF(visibles, destino, resumenFiltros);
-            } else {
-                reporteService.exportarRendimientoExcel(visibles, destino, resumenFiltros);
-            }
+            reporteService.exportarRendimientoExcel(visibles, destino, resumenFiltros);
             mostrarAlerta(Alert.AlertType.INFORMATION, "Reporte Generado",
                     "Archivo guardado exitosamente en:\n" + destino.getAbsolutePath());
         } catch (Exception e) {
@@ -351,23 +354,70 @@ public class ReportesController {
         return dialog.showAndWait();
     }
 
-    private boolean confirmarVistaPreviaPdf(Window owner, String titulo, String resumen, List<Tutoria> sesiones) {
-        ListView<String> lista = new ListView<>();
-        lista.getItems().setAll(sesiones.stream()
-                .map(t -> t.getFecha().format(FMT_FECHA) + "  ·  " + t.getAsignatura()
-                        + "  ·  " + t.getTutor().getNombre() + " / " + t.getEstudiante().getNombre())
-                .toList());
-        lista.setPlaceholder(new Label("No hay sesiones para incluir."));
-        lista.setPrefSize(640, 280);
+    @FunctionalInterface
+    private interface GeneradorPdf {
+        void generar(File archivo) throws Exception;
+    }
 
-        Dialog<ButtonType> dialogo = new Dialog<>();
-        dialogo.initOwner(owner);
-        dialogo.setTitle("Vista previa del PDF");
-        dialogo.setHeaderText(titulo + "\n" + resumen + "\nSesiones incluidas: " + sesiones.size());
-        dialogo.getDialogPane().setContent(lista);
-        ButtonType continuar = new ButtonType("Continuar para guardar", ButtonBar.ButtonData.OK_DONE);
-        dialogo.getDialogPane().getButtonTypes().addAll(continuar, ButtonType.CANCEL);
-        return dialogo.showAndWait().filter(continuar::equals).isPresent();
+    private void previsualizarYGuardarPdf(Window owner, String nombre, GeneradorPdf generador) {
+        Path temporal = null;
+        try {
+            temporal = Files.createTempFile("mentorsync-reporte-", ".pdf");
+            generador.generar(temporal.toFile());
+            if (!confirmarVistaPreviaPdf(owner, temporal.toFile())) return;
+
+            File destino = mostrarSaveDialog(owner, nombre, true);
+            if (destino == null) return;
+
+            Files.copy(temporal, destino.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Reporte Generado",
+                    "Archivo guardado exitosamente en:\n" + destino.getAbsolutePath());
+        } catch (Exception error) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al preparar o guardar el PDF", error.getMessage());
+        } finally {
+            if (temporal != null) {
+                try {
+                    Files.deleteIfExists(temporal);
+                } catch (IOException error) {
+                    temporal.toFile().deleteOnExit();
+                }
+            }
+        }
+    }
+
+    private boolean confirmarVistaPreviaPdf(Window owner, File archivo) throws IOException {
+        try (var documento = Loader.loadPDF(archivo)) {
+            var renderer = new PDFRenderer(documento);
+            renderer.setSubsamplingAllowed(true);
+            Dialog<ButtonType> dialogo = new Dialog<>();
+            dialogo.initOwner(owner);
+            dialogo.setTitle("Vista previa del PDF");
+            dialogo.setResizable(true);
+            ButtonType guardar = new ButtonType("Guardar PDF…", ButtonBar.ButtonData.OK_DONE);
+            dialogo.getDialogPane().getButtonTypes().addAll(guardar, ButtonType.CANCEL);
+
+            Pagination paginas = new Pagination(documento.getNumberOfPages());
+            paginas.setMaxPageIndicatorCount(7);
+            paginas.setPrefSize(730, 480);
+            paginas.setPageFactory(indice -> {
+                try {
+                    var bytes = new ByteArrayOutputStream();
+                    ImageIO.write(renderer.renderImageWithDPI(indice, 120), "png", bytes);
+                    ImageView imagen = new ImageView(new Image(new ByteArrayInputStream(bytes.toByteArray())));
+                    imagen.setPreserveRatio(true);
+                    ScrollPane pagina = new ScrollPane(new StackPane(imagen));
+                    pagina.setFitToWidth(true);
+                    imagen.fitWidthProperty().bind(pagina.viewportBoundsProperty().map(limites -> limites.getWidth()));
+                    dialogo.getDialogPane().lookupButton(guardar).setDisable(false);
+                    return pagina;
+                } catch (IOException error) {
+                    dialogo.getDialogPane().lookupButton(guardar).setDisable(true);
+                    return new Label("No se pudo mostrar esta página del PDF.");
+                }
+            });
+            dialogo.getDialogPane().setContent(paginas);
+            return dialogo.showAndWait().filter(guardar::equals).isPresent();
+        }
     }
 
     private File mostrarSaveDialog(Window owner, String nombreSugerido, boolean esPdf) {

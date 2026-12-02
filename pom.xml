@@ -52,6 +52,12 @@
             <version>42.7.13</version>
         </dependency>
 
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
+
         <!-- Generación de PDF (OpenPDF) -->
         <dependency>
             <groupId>com.github.librepdf</groupId>
