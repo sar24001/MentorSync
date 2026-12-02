@@ -28,10 +28,10 @@ public class LoginController {
 
     @FXML
     private void handleIngresar() {
-        String cif = txtCarnet.getText().trim();
+        String cif = txtCarnet.getText().trim().toUpperCase(java.util.Locale.ROOT);
         String password = txtPassword.getText();
-        if (!cif.matches("[0-9]{8}")) {
-            lblError.setText("El CIF debe tener 8 dígitos.");
+        if (!cif.matches("(?:[0-9]{8}|[0-9]{13}[A-Za-z])")) {
+            lblError.setText("Ingresa un CIF de 8 dígitos o una cédula de 13 dígitos y una letra.");
             return;
         }
         if (password.isEmpty()) {

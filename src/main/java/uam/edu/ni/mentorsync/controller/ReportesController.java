@@ -279,12 +279,24 @@ public class ReportesController {
         boolean esPdf = formato.startsWith("PDF");
         String nombreBase = "Constancia_Horas_" + tutor.getCif();
 
-        File destino = mostrarSaveDialog(((Node) event.getSource()).getScene().getWindow(), nombreBase, esPdf);
+        Window owner = ((Node) event.getSource()).getScene().getWindow();
+        List<Tutoria> sesiones = List.of();
+        if (esPdf) {
+            try {
+                sesiones = reporteService.obtenerSesionesConstancia(tutor);
+            } catch (RuntimeException error) {
+                mostrarAlerta(Alert.AlertType.ERROR, "Error al cargar la vista previa", error.getMessage());
+                return;
+            }
+            if (!confirmarVistaPreviaPdf(owner, "Constancia de horas", tutor.getNombre(), sesiones)) return;
+        }
+
+        File destino = mostrarSaveDialog(owner, nombreBase, esPdf);
         if (destino == null) return;
 
         try {
             if (esPdf) {
-                reporteService.exportarConstanciaHorasPDF(tutor, destino);
+                reporteService.exportarConstanciaHorasPDF(tutor, sesiones, destino);
             } else {
                 reporteService.exportarConstanciaHorasExcel(tutor, destino);
             }
@@ -312,7 +324,10 @@ public class ReportesController {
         boolean esPdf = formato.startsWith("PDF");
         String resumenFiltros = construirResumenFiltros();
 
-        File destino = mostrarSaveDialog(((Node) event.getSource()).getScene().getWindow(), "Reporte_Rendimiento_MentorSync", esPdf);
+        Window owner = ((Node) event.getSource()).getScene().getWindow();
+        if (esPdf && !confirmarVistaPreviaPdf(owner, "Reporte de rendimiento", resumenFiltros, visibles)) return;
+
+        File destino = mostrarSaveDialog(owner, "Reporte_Rendimiento_MentorSync", esPdf);
         if (destino == null) return;
 
         try {
@@ -334,6 +349,25 @@ public class ReportesController {
         dialog.setHeaderText(tituloReporte);
         dialog.setContentText("Seleccione el formato de salida:");
         return dialog.showAndWait();
+    }
+
+    private boolean confirmarVistaPreviaPdf(Window owner, String titulo, String resumen, List<Tutoria> sesiones) {
+        ListView<String> lista = new ListView<>();
+        lista.getItems().setAll(sesiones.stream()
+                .map(t -> t.getFecha().format(FMT_FECHA) + "  ·  " + t.getAsignatura()
+                        + "  ·  " + t.getTutor().getNombre() + " / " + t.getEstudiante().getNombre())
+                .toList());
+        lista.setPlaceholder(new Label("No hay sesiones para incluir."));
+        lista.setPrefSize(640, 280);
+
+        Dialog<ButtonType> dialogo = new Dialog<>();
+        dialogo.initOwner(owner);
+        dialogo.setTitle("Vista previa del PDF");
+        dialogo.setHeaderText(titulo + "\n" + resumen + "\nSesiones incluidas: " + sesiones.size());
+        dialogo.getDialogPane().setContent(lista);
+        ButtonType continuar = new ButtonType("Continuar para guardar", ButtonBar.ButtonData.OK_DONE);
+        dialogo.getDialogPane().getButtonTypes().addAll(continuar, ButtonType.CANCEL);
+        return dialogo.showAndWait().filter(continuar::equals).isPresent();
     }
 
     private File mostrarSaveDialog(Window owner, String nombreSugerido, boolean esPdf) {
