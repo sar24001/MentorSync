@@ -45,9 +45,17 @@ public class ReporteService {
     // 1. CONSTANCIA DE HORAS POR TUTOR (PDF & EXCEL)
     // =========================================================================
 
-    public void exportarConstanciaHorasPDF(Usuario tutor, File destino) throws Exception {
+    public List<Tutoria> obtenerSesionesConstancia(Usuario tutor) {
         exigirCoordinador();
-        List<Tutoria> sesiones = seguimientoDAO.listarTutoriasValidadasPorTutor(tutor.getId());
+        return seguimientoDAO.listarTutoriasValidadasPorTutor(tutor.getId());
+    }
+
+    public void exportarConstanciaHorasPDF(Usuario tutor, File destino) throws Exception {
+        exportarConstanciaHorasPDF(tutor, obtenerSesionesConstancia(tutor), destino);
+    }
+
+    public void exportarConstanciaHorasPDF(Usuario tutor, List<Tutoria> sesiones, File destino) throws Exception {
+        exigirCoordinador();
 
         Document doc = new Document(PageSize.LETTER, 45, 45, 50, 50);
         try (FileOutputStream fos = new FileOutputStream(destino)) {
