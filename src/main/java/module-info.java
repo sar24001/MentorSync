@@ -9,6 +9,7 @@ module uam.edu.ni.mentorsync {
     requires jdk.httpserver;
     requires com.fasterxml.jackson.databind;
     requires com.github.librepdf.openpdf;
+    requires org.apache.pdfbox;
     requires org.dhatim.fastexcel;
     requires java.desktop;
     requires jakarta.mail;
