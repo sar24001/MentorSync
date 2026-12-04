@@ -1,0 +1,48 @@
+.vista-tematizada {
+    -ms-barra: #1e3a8a;
+    -ms-fondo: #f8fafc;
+    -ms-login-fondo: #f1f5f9;
+    -ms-error: #dc2626;
+    -ms-panel: white;
+    -ms-borde: #e2e8f0;
+    -ms-campo-lectura: #f1f5f9;
+    -ms-texto: #1e293b;
+    -ms-titulo-panel: #1e3a8a;
+    -ms-secundario: #64748b;
+}
+
+.vista-tematizada:modo-oscuro {
+    -ms-barra: #182c55;
+    -ms-fondo: #101827;
+    -ms-login-fondo: -ms-fondo;
+    -ms-error: #fca5a5;
+    -ms-panel: #182335;
+    -ms-borde: #354560;
+    -ms-campo-lectura: #23324a;
+    -ms-texto: #e6edf8;
+    -ms-titulo-panel: #a9c9ff;
+    -ms-secundario: #aebfd6;
+
+    -fx-base: #27354b;
+    -fx-background: -ms-fondo;
+    -fx-control-inner-background: -ms-panel;
+    -fx-control-inner-background-alt: #1e2b40;
+    -fx-dark-text-color: #111a2b;
+    -fx-mid-text-color: -ms-texto;
+    -fx-light-text-color: -ms-texto;
+    -fx-focus-color: #82b1ff;
+    -fx-faint-focus-color: #82b1ff33;
+    -fx-accent: #29599f;
+}
+
+.vista-tematizada .texto-secundario {
+    -fx-text-fill: -ms-secundario;
+}
+
+.vista-tematizada:modo-oscuro .table-row-cell:selected .table-cell {
+    -fx-text-fill: white;
+}
+
+.vista-tematizada:modo-oscuro .scroll-pane > .viewport {
+    -fx-background-color: -ms-fondo;
+}

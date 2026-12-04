@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
-<HBox spacing="20.0" style="-fx-background-color: #f8fafc;"
+<HBox spacing="20.0" style="-fx-background-color: -ms-fondo;"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="uam.edu.ni.mentorsync.controller.TutoriasController">
 
@@ -17,12 +17,12 @@
     <ScrollPane fx:id="panelAgendar" fitToWidth="true" hbarPolicy="NEVER"
                 minWidth="300.0" prefWidth="300.0" maxWidth="300.0">
     <VBox spacing="9.0"
-          style="-fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8;">
+          style="-fx-background-color: -ms-panel; -fx-border-color: -ms-borde; -fx-border-radius: 8; -fx-background-radius: 8;">
         <padding>
             <Insets bottom="16.0" left="18.0" right="18.0" top="16.0"/>
         </padding>
 
-        <Label text="Agendar Nueva Tutoría" textFill="#1e3a8a">
+        <Label text="Agendar Nueva Tutoría" style="-fx-text-fill: -ms-titulo-panel;">
             <font>
                 <Font name="System Bold" size="16.0"/>
             </font>
@@ -38,7 +38,7 @@
                     text="Buscar"/>
         </HBox>
         <TextField fx:id="txtTutorSeleccionado" editable="false" promptText="Ningún tutor seleccionado"
-                   style="-fx-background-color: #f1f5f9; -fx-text-fill: #0f172a; -fx-font-weight: bold;"/>
+                   style="-fx-background-color: -ms-campo-lectura; -fx-text-fill: -ms-texto; -fx-font-weight: bold;"/>
 
         <!-- Búsqueda de Estudiante por Nombre -->
         <Label text="Buscar Estudiante (Nombre o Apellido)"/>
@@ -50,7 +50,7 @@
                     text="Buscar"/>
         </HBox>
         <TextField fx:id="txtEstudianteSeleccionado" editable="false" promptText="Ningún estudiante seleccionado"
-                   style="-fx-background-color: #f1f5f9; -fx-text-fill: #0f172a; -fx-font-weight: bold;"/>
+                   style="-fx-background-color: -ms-campo-lectura; -fx-text-fill: -ms-texto; -fx-font-weight: bold;"/>
         <Button fx:id="btnImportarEstudiante" text="Buscar carnet en API" onAction="#handleImportarEstudiante"/>
 
         <Separator/>
@@ -59,7 +59,7 @@
         <Label text="Asignatura"/>
         <ComboBox fx:id="cmbAsignatura" maxWidth="Infinity" promptText="Seleccione materia"/>
         <Label fx:id="lblMateriasTutor" text="Selecciona un tutor para ver sus materias habilitadas."
-               wrapText="true" textFill="#64748b"/>
+               wrapText="true" styleClass="texto-secundario"/>
 
         <Label text="Fecha de Sesión"/>
         <DatePicker fx:id="dpFecha" maxWidth="Infinity"/>
@@ -84,7 +84,7 @@
     <!-- Panel Derecho: Control de Sesiones y Validación de Horas -->
     <VBox minWidth="0.0" spacing="12.0" HBox.hgrow="ALWAYS">
         <HBox alignment="CENTER_LEFT" spacing="10.0">
-        <Label text="Sesiones de tutoría" textFill="#1e293b">
+        <Label text="Sesiones de tutoría" style="-fx-text-fill: -ms-texto;">
             <font>
                 <Font name="System Bold" size="16.0"/>
             </font>
@@ -94,7 +94,7 @@
             <Button fx:id="btnActualizar" text="Actualizar" onAction="#cargar"/>
         </HBox>
 
-        <FlowPane hgap="10.0" vgap="8.0">
+        <FlowPane hgap="10.0" vgap="8.0" rowValignment="BOTTOM">
             <VBox spacing="4.0">
                 <Label text="Estado"/>
                 <ComboBox fx:id="cmbFiltroEstado" prefWidth="185.0"/>
@@ -113,8 +113,8 @@
             </VBox>
             <Button text="Limpiar filtros" onAction="#handleLimpiarFiltros"/>
         </FlowPane>
-        <Label fx:id="lblFiltros" text="Cargando sesiones..." wrapText="true" textFill="#64748b"/>
-        <Label fx:id="lblEstado" wrapText="true" textFill="#64748b"/>
+        <Label fx:id="lblFiltros" text="Cargando sesiones..." wrapText="true" styleClass="texto-secundario"/>
+        <Label fx:id="lblEstado" wrapText="true" styleClass="texto-secundario"/>
 
         <TableView fx:id="tblTutorias" minWidth="0.0" minHeight="150.0" VBox.vgrow="ALWAYS">
             <columns>

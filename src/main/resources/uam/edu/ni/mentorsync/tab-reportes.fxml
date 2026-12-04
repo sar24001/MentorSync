@@ -5,7 +5,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.Font?>
 
-<HBox spacing="20.0" style="-fx-background-color: #f8fafc;"
+<HBox spacing="20.0" style="-fx-background-color: -ms-fondo;"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="uam.edu.ni.mentorsync.controller.ReportesController">
 
@@ -18,12 +18,12 @@
 
         <!-- Tarjeta 1: Seguimiento de Calificaciones -->
         <VBox spacing="10.0"
-              style="-fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8;">
+              style="-fx-background-color: -ms-panel; -fx-border-color: -ms-borde; -fx-border-radius: 8; -fx-background-radius: 8;">
             <padding>
                 <Insets bottom="16.0" left="16.0" right="16.0" top="16.0"/>
             </padding>
 
-            <Label text="Evaluación de Rendimiento" textFill="#1e3a8a">
+            <Label text="Evaluación de Rendimiento" style="-fx-text-fill: -ms-titulo-panel;">
                 <font>
                     <Font name="System Bold" size="15.0"/>
                 </font>
@@ -53,12 +53,12 @@
 
         <!-- Tarjeta 2: Descarga de Documentos -->
         <VBox spacing="10.0"
-              style="-fx-background-color: white; -fx-border-color: #e2e8f0; -fx-border-radius: 8; -fx-background-radius: 8;">
+              style="-fx-background-color: -ms-panel; -fx-border-color: -ms-borde; -fx-border-radius: 8; -fx-background-radius: 8;">
             <padding>
                 <Insets bottom="16.0" left="16.0" right="16.0" top="16.0"/>
             </padding>
 
-            <Label text="Generación de Reportes" textFill="#1e3a8a">
+            <Label text="Generación de Reportes" style="-fx-text-fill: -ms-titulo-panel;">
                 <font>
                     <Font name="System Bold" size="15.0"/>
                 </font>
@@ -81,7 +81,7 @@
 
     <!-- Panel Derecho: Tabla Comparativa de Notas -->
     <VBox spacing="10.0" HBox.hgrow="ALWAYS">
-        <Label text="Impacto Académico por Estudiante" textFill="#1e293b">
+        <Label text="Impacto Académico por Estudiante" style="-fx-text-fill: -ms-texto;">
             <font>
                 <Font name="System Bold" size="16.0"/>
             </font>

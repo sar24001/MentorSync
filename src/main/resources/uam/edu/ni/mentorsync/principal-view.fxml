@@ -5,11 +5,11 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<BorderPane prefHeight="680.0" prefWidth="1050.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uam.edu.ni.mentorsync.controller.PrincipalController">
+<BorderPane fx:id="vistaPrincipal" styleClass="vista-tematizada" stylesheets="@tema-principal.css" prefHeight="680.0" prefWidth="1050.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="uam.edu.ni.mentorsync.controller.PrincipalController">
 
     <!-- Barra superior -->
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="15.0" style="-fx-background-color: #1e3a8a;">
+        <HBox alignment="CENTER_LEFT" spacing="15.0" style="-fx-background-color: -ms-barra;">
             <padding>
                 <Insets bottom="12.0" left="20.0" right="20.0" top="12.0" />
             </padding>
@@ -27,6 +27,8 @@
                     <Font size="13.0" />
                 </font>
             </Label>
+
+            <ToggleButton fx:id="btnModoOscuro" text="Modo oscuro"/>
 
             <Button onAction="#handleCerrarSesion" style="-fx-background-color: #ef4444; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Cerrar Sesión" />
         </HBox>

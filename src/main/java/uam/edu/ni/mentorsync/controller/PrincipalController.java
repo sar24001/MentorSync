@@ -8,14 +8,19 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 import uam.edu.ni.mentorsync.MentorSyncApplication;
 import uam.edu.ni.mentorsync.model.Usuario;
 import uam.edu.ni.mentorsync.util.SesionActual;
+import uam.edu.ni.mentorsync.util.TemaVisual;
 
 import java.io.IOException;
 
 public class PrincipalController {
+    @FXML private BorderPane vistaPrincipal;
+    @FXML private ToggleButton btnModoOscuro;
     @FXML private Label lblUsuarioInfo;
     @FXML private TabPane tabPanePrincipal;
     @FXML private Tab tabTutores;
@@ -23,6 +28,7 @@ public class PrincipalController {
 
     @FXML
     private void initialize() {
+        TemaVisual.configurar(vistaPrincipal, btnModoOscuro);
         Usuario usuario = SesionActual.getUsuario();
         lblUsuarioInfo.setText(usuario.getNombre() + " · " + usuario.getRol());
         if (!"COORDINADOR".equals(usuario.getRol())) {

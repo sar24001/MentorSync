@@ -9,22 +9,32 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import uam.edu.ni.mentorsync.MentorSyncApplication;
 import uam.edu.ni.mentorsync.model.Usuario;
 import uam.edu.ni.mentorsync.service.UsuarioService;
 import uam.edu.ni.mentorsync.util.SesionActual;
+import uam.edu.ni.mentorsync.util.TemaVisual;
 
 import java.io.IOException;
 import java.util.Optional;
 
 public class LoginController {
+    @FXML private VBox vistaLogin;
+    @FXML private ToggleButton btnModoOscuro;
     @FXML private TextField txtCarnet;
     @FXML private PasswordField txtPassword;
     @FXML private Label lblError;
     @FXML private Button btnIngresar;
 
     private final UsuarioService usuarioService = new UsuarioService();
+
+    @FXML
+    private void initialize() {
+        TemaVisual.configurar(vistaLogin, btnModoOscuro);
+    }
 
     @FXML
     private void handleIngresar() {
